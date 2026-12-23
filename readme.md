@@ -1,70 +1,36 @@
-# Depth-Only Inpainting of LiDAR Depth Maps for Autonomous Driving
-This repository contains the code accompanying the paper “Depth-Only Inpainting of Depth Maps for Autonomous Driving”, which investigates whether large missing regions in outdoor KITTI depth maps can be reconstructed without RGB, using only geometric depth context.
+# Depth-only inpainting for autonomous driving
 
-All training, visualization, and evaluation is contained in:
-`train_visualize_evaluate.ipynb`
+How much of a missing surface can a model reconstruct from the surrounding depth alone? I removed rectangular regions covering 5–20% of KITTI depth maps and compared a U-Net, an autoencoder and classical inpainting methods. The models receive no RGB input.
 
-Open the notebook and run all cells in order.
-It includes:
-- Loading KITTI data
-- Generating synthetic holes
-- Training U-Net 
-- Saving checkpoints
-- Plotting training loss
-- Producing qualitative heatmaps & reconstructions
-- Computing quantitative metrics
+[Project poster](Depth-Only%20Inpainting%20of%20Depth%20Maps%20for%20Autonomous%20Driving.pdf) · [Full report](Depth_Inpainting_Paper-1.pdf) · [Reconstruction examples](figures/) · [Training and evaluation notebook](train_visualize_evaluate.ipynb)
 
-Note that many cells are self contained so long as the trained models are saved in the correct directories. For example, running the training cells are not necessary if you have downloaded the pretrained models.
+## Results
 
-## Installation
-git clone https://github.com/jrai51/comp-imaging-project.git
-cd comp-imaging-project
-pip install -r requirements.txt
+I evaluated the reconstructions on **5,482 held-out maps**. Global error measures performance across all evaluated pixels. Error inside the holes isolates the regions the model had to reconstruct.
 
-This project uses PyTorch and expects the KITTI Depth Completion dataset (semi-dense depth maps). 
+| Method | RMSE inside holes ↓ | Global RMSE ↓ |
+| --- | ---: | ---: |
+| Iterative bilateral filter | 13.96 m | 7.04 m |
+| U-Net with total variation loss | **5.44 m** | **2.88 m** |
 
-You must download KITTI separately from: https://www.cvlibs.net/datasets/kitti/eval_depth.php?benchmark=depth_completion
-and select "Download annotated depth maps data set (14 GB)".
+The [report](Depth_Inpainting_Paper-1.pdf) also examines the effects of skip connections and total variation regularization.
 
-Once downloaded, place the depth maps inside:
+## Setup
 
-`comp-imaging-project/data_depth_annotated/`
-
-The data_utils.py file expects this directory structure and will automatically load the depth maps and generate synthetic rectangular occlusions (5–20% of image area
-
-## File Structure
-
-```
-comp-imaging-project/
-│
-├── data_depth_annotated/       # KITTI depth dataset (user-supplied)
-│                                # Must be placed in this folder.
-│
-├── figures/                    # Saved qualitative visualizations
-│
-├── loss-history/               # json logs for training loss curves
-│
-├── saved-models/               # Directory for pretrained checkpoints
-│                                # (Download link provided below)
-│
-├── utils/
-│   └── data_utils.py           # Dataloader, masking, preprocessing utilities
-│
-├── models.py                   # U-Net, Autoencoder, and variants
-│
-├── train_visualize_evaluate.ipynb
-│                                # Main reproduction notebook:
-│                                # - trains all models
-│                                # - runs quantitative evaluations
-│                                # - produces qualitative visualizations
-│
-├── requirements.txt
-└── readme.md
-
+```bash
+git clone https://github.com/jrai51/depth-only-inpainting.git
+cd depth-only-inpainting
+python -m pip install -r requirements.txt
 ```
 
-# Pretrained Models
-Pretrained U-Net, Autoencoder, and U-Net-no-TV checkpoints are available via Google Drive:
-Download link here:
-https://drive.google.com/drive/folders/1FYKc2KRopwvURJ8mZTvRWvKMtZuOMKDX?usp=drive_link
+Download the annotated depth maps from the [KITTI depth completion benchmark](https://www.cvlibs.net/datasets/kitti/eval_depth.php?benchmark=depth_completion) and extract them into `data_depth_annotated/` at the repository root. The [data utilities](utils/data_utils.py) load the depth maps and generate the synthetic occlusions.
 
+## Run the experiment
+
+Open [train_visualize_evaluate.ipynb](train_visualize_evaluate.ipynb) in Jupyter. Check the data and checkpoint paths before running the notebook.
+
+- **Train from scratch.** Run the cells in order to load KITTI, generate masks, train the models and save checkpoints.
+- **Use existing weights.** Download the [pretrained checkpoints](https://drive.google.com/drive/folders/1FYKc2KRopwvURJ8mZTvRWvKMtZuOMKDX?usp=drive_link) for the U-Net, autoencoder and U-Net without TV loss. Place them in `saved-models/`, run the setup and data cells, then use the checkpoint loading and evaluation cells.
+- **Compare results.** Inspect the reconstructions, heatmaps, training curves and quantitative metrics. Keep the global and masked errors separate when comparing models.
+
+[Model definitions](models.py) · [Training logs](loss-history/) · [Figures](figures/)
