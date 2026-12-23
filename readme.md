@@ -19,9 +19,11 @@ I evaluated the reconstructions on **5,482 held-out maps**. Global error measure
 | Method | RMSE inside holes ↓ | Global RMSE ↓ |
 | --- | ---: | ---: |
 | Iterative bilateral filter | 13.96 m | 7.04 m |
-| U-Net with total variation loss | **5.44 m** | **2.88 m** |
+| Autoencoder | **5.36 m** | 3.04 m |
+| U-Net without total variation loss | 5.76 m | 3.12 m |
+| U-Net with total variation loss | 5.44 m | **2.88 m** |
 
-The [report](Depth_Inpainting_Paper-1.pdf) also examines the effects of skip connections and total variation regularization.
+The autoencoder had the lowest error inside the holes. The U-Net with total variation loss had the lowest global error. Adding that loss to the U-Net improved both measures. See the [full comparison](Depth_Inpainting_Paper-1.pdf) for the effect of skip connections on reconstruction quality.
 
 ## Setup
 
@@ -35,10 +37,11 @@ Download the annotated depth maps from the [KITTI depth completion benchmark](ht
 
 ## Run the experiment
 
-Open [train_visualize_evaluate.ipynb](train_visualize_evaluate.ipynb) in Jupyter. Check the data and checkpoint paths before running the notebook.
+Open [train_visualize_evaluate.ipynb](train_visualize_evaluate.ipynb) from the repository root. Sections 1 and 3 prepare the data, splits and metrics. Choose the remaining sections based on what you want to run.
 
-- **Train from scratch.** Run the cells in order to load KITTI, generate masks, train the models and save checkpoints.
-- **Use existing weights.** Download the [pretrained checkpoints](https://drive.google.com/drive/folders/1FYKc2KRopwvURJ8mZTvRWvKMtZuOMKDX?usp=drive_link) for the U-Net, autoencoder and U-Net without TV loss. Place them in `saved-models/`, run the setup and data cells, then use the checkpoint loading and evaluation cells.
-- **Compare results.** Inspect the reconstructions, heatmaps, training curves and quantitative metrics. Keep the global and masked errors separate when comparing models.
+- **Evaluate the trained models.** Put the [pretrained checkpoints](https://drive.google.com/drive/folders/1FYKc2KRopwvURJ8mZTvRWvKMtZuOMKDX?usp=drive_link) in `saved-models/`. Section 7 appears twice. Run the model imports in the first block and use the second for the three-model comparison.
+- **Compare classical methods.** Run section 2 for the baseline functions and section 8 for evaluation.
+- **Generate figures.** In section 9, point the U-Net checkpoint path to `saved-models/unet_depth_inpaint_frac50_finetuned.pt` if you used the layout above.
+- **Train or fine-tune.** Section 4 trains a U-Net. Sections 5–6 cover separate fine-tuning runs. Section 5 requires a pretrained autoencoder. Its initial training run is outside this notebook. Check the output filenames before loading your own weights in section 7.
 
 [Model definitions](models.py) · [Training logs](loss-history/) · [Figures](figures/)
